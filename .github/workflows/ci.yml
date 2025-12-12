@@ -23,13 +23,17 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
-        cache: 'npm' # hoặc 'yarn', 'pnpm'
+        cache: ${{ hashFiles('package-lock.json') != '' && 'npm' || '' }}
     
     # Nếu project dùng npm
     - name: Install dependencies
       run: |
         if [ -f package.json ]; then
-          npm ci
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
         fi
     
     # Nếu project dùng Python
