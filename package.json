@@ -1,0 +1,24 @@
+{
+  "name": "landing-page-product",
+  "version": "1.0.0",
+  "description": "Landing page giới thiệu sản phẩm",
+  "main": "index.html",
+  "scripts": {
+    "build": "npm run copy-files && npm run minify-css",
+    "copy-files": "mkdir -p dist && cp index.html dist/ && cp script.js dist/",
+    "minify-css": "node -e \"const fs=require('fs');const css=fs.readFileSync('styles.css','utf8');const minified=css.replace(/\\s+/g,' ').replace(/\\s*([{}:;,])\\s*/g,'$1').trim();fs.writeFileSync('dist/styles.css',minified);\"",
+    "test": "echo \"No tests specified\" && exit 0",
+    "start": "npx http-server . -p 8080 -o"
+  },
+  "keywords": [
+    "landing-page",
+    "product",
+    "website"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}
+

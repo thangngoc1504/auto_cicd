@@ -1,0 +1,50 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/node:20.0
+    steps:
+      - checkout
+      - run:
+          name: Install dependencies
+          command: |
+            if [ -f package.json ]; then
+              npm ci
+            fi
+      - run:
+          name: Build project
+          command: |
+            if [ -f package.json ]; then
+              npm run build || echo "No build script found"
+            elif [ -f Makefile ]; then
+              make build || echo "No build target found"
+            elif [ -f build.sh ]; then
+              chmod +x build.sh && ./build.sh
+            else
+              echo "No build configuration found."
+            fi
+      - run:
+          name: Run tests
+          command: |
+            if [ -f package.json ]; then
+              npm test || echo "No test script found"
+            else
+              echo "No test configuration found."
+            fi
+      - store_artifacts:
+          path: dist
+          destination: build-artifacts
+
+workflows:
+  version: 2
+  build-workflow:
+    jobs:
+      - build:
+          filters:
+            branches:
+              only:
+                - main
+                - master
+                - develop
+

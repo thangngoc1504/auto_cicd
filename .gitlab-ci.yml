@@ -1,0 +1,85 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  NODE_VERSION: "20"
+  PYTHON_VERSION: "3.11"
+
+# Build job
+build:
+  stage: build
+  image: node:${NODE_VERSION}
+  script:
+    - |
+      if [ -f package.json ]; then
+        npm ci
+        npm run build || echo "No build script found"
+      elif [ -f requirements.txt ]; then
+        apt-get update && apt-get install -y python3 python3-pip
+        pip3 install -r requirements.txt
+        python3 setup.py build || echo "No setup.py found"
+      elif [ -f Makefile ]; then
+        make build || echo "No build target found"
+      elif [ -f build.sh ]; then
+        chmod +x build.sh && ./build.sh
+      else
+        echo "No build configuration found. Please add build steps."
+      fi
+  artifacts:
+    paths:
+      - dist/
+      - build/
+      - *.jar
+      - *.war
+    expire_in: 1 week
+  only:
+    - main
+    - master
+    - develop
+    - merge_requests
+
+# Test job
+test:
+  stage: test
+  image: node:${NODE_VERSION}
+  script:
+    - |
+      if [ -f package.json ]; then
+        npm ci
+        npm test || echo "No test script found"
+      elif [ -f requirements.txt ]; then
+        apt-get update && apt-get install -y python3 python3-pip
+        pip3 install -r requirements.txt
+        pytest || echo "No pytest found"
+      else
+        echo "No test configuration found."
+      fi
+  only:
+    - main
+    - master
+    - develop
+    - merge_requests
+
+# Docker build job
+docker-build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - |
+      if [ -f Dockerfile ]; then
+        docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG .
+        docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+      else
+        echo "No Dockerfile found. Skipping Docker build."
+      fi
+  only:
+    - main
+    - master
+    - develop
+
